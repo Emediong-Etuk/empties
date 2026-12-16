@@ -1,8 +1,7 @@
 // Package empties records the one thing Gno.land's storage deposit does not:
 // who paid for each entry, and exactly how much the chain charged them.
-// The signer of a write pays the deposit; the signer of the delete is refunded.
-// A Shelf lets only the payer take an entry back, or makes anyone else repay
-// the payer in full first. Use it in five lines:
+// Writers pay the deposit and deleters get the refund, so a Shelf lets only
+// the payer take an entry back, or makes others repay them in full. Usage:
 //
 //	var shelf = empties.New("gno.land/r/you/app", 2_000_000) // unexported!
 //	shelf.Put(payer, key, body)        // payer = the signing wallet
@@ -57,8 +56,7 @@ func (s *Shelf) balance() int64 {
 	return banker.NewReadonlyBanker().GetCoin(s.vault, "ugnot")
 }
 
-// receipt never panics. Anyone can send coins to the vault address, so an
-// odd balance must not be able to freeze the shelf: it is clamped instead.
+// receipt never panics: anyone can send coins to the vault, so it clamps.
 func (s *Shelf) receipt(now int64) int64 {
 	d := now - s.open
 	if d < 0 {
@@ -83,11 +81,10 @@ func (s *Shelf) settle() int64 {
 }
 
 func (s *Shelf) must(key string) *Entry {
-	v := s.entries.Get(key)
-	if v == nil {
-		panic("empties: no entry " + key)
+	if v := s.entries.Get(key); v != nil {
+		return v.(*Entry)
 	}
-	return v.(*Entry)
+	panic("empties: no entry " + key)
 }
 
 // Put stores body. payer must be the wallet that signed this message.
@@ -131,17 +128,15 @@ func (s *Shelf) Owed(key string) int64 {
 	return e.paid
 }
 
-// Get returns a copy of an entry, with its receipt as it stands now.
+// Get returns a copy of an entry with its current receipt.
 func (s *Shelf) Get(key string) Entry {
 	e := s.must(key)
 	return Entry{payer: e.payer, paid: s.Owed(key), body: e.body}
 }
 
-// Has reports whether key is on the shelf.
+// Has reports whether key is on the shelf. Size counts the entries.
 func (s *Shelf) Has(key string) bool { return s.entries.Has(key) }
-
-// Size is the number of entries.
-func (s *Shelf) Size() int { return s.entries.Size() }
+func (s *Shelf) Size() int           { return s.entries.Size() }
 
 // Keys returns up to count keys, newest first when keys sort by age.
 func (s *Shelf) Keys(offset, count int) []string {
