@@ -1,0 +1,32 @@
+# secrets: never commit keys, mnemonics or env files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.mnemonic
+*.armor
+keys/
+gnokey/
+.gnokey/
+gnoland-data/
+gnodev-data/
+**/keybase/
+*.db
+
+# build output
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+playwright-report/
+test-results/
+web/.vercel/
+.wrangler/
+
+# editors / os
+.DS_Store
+.idea/
+.vscode/
+*.swp
